@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Cargamos Datastar desde CDN -->
+    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"></script>
+    <title>Odin HTTP Probe + Datastar</title>
+</head>
+
+<body>
+    <div class="min-h-screen flex flex-col bg-gray-50 text-gray-900 gap-2">
+        <header data-signals="{name: 'Max', age: 10, usingDatastar: true}" id="header"
+            class="sticky top-0 z-10 border-b bg-white px-6 py-4 flex items-center justify-between">
+            <a href="/" class="font-bold text-lg">Gero Zayas - Datastar</a>
+            <nav class="flex gap-6 text-sm text-gray-600">
+                <a href="#" class="hover:text-gray-900">Home</a>
+                <a href="#" class="hover:text-gray-900">About</a>
+            </nav>
+        </header>
+        <main id="main-space" class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex flex-col items-start gap-1">
+            <h1 class="text-2xl">Hello this is the main section</h1>
+
+            <button
+                class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition"
+                data-on:click="@get('/info')">Get Request
+            </button>
+            <br>
+            <button class="bg-slate-500 px-2 py-1 text-yellow-200 rounded shadow"
+                data-on:click="@get('/change-text-fix')">
+                change text inside
+            </button>
+            <br>
+            <button class="bg-red-500 px-2 py-1 text-yellow-200 rounded shadow"
+                data-on:click="@get('/change-text-var')">
+                change text inside
+            </button>
+            <br>
+            <button class="bg-red-500 px-2 py-1 text-yellow-200 rounded shadow" data-on:click="@get('/change-signal')">
+                patch signal
+            </button>
+            <br>
+            <button class="bg-slate-500 px-2 py-1 text-yellow-200 rounded shadow" data-on:click="@get('/add-element')">
+                add new element
+            </button>
+            <br>
+            <div id="foo">
+                <p class="text-3xl">GINGER</p>
+            </div>
+
+
+            <br>
+            <pre class="pt-4" data-json-signals></pre>
+
+        </main>
+        <!-- Footer -->
+        <footer class="border-t bg-white px-6 py-4 text-center text-sm text-gray-500">
+            © 2026 Gero Zayas
+        </footer>
+
+    </div>
+</body>
+
+</html>
