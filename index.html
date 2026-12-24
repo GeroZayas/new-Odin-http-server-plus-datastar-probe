@@ -11,10 +11,9 @@
     <title>Odin HTTP Probe + Datastar</title>
 </head>
 
-<body>
+<body data-signals="$name='Max'; $age=0.7; $usingDatastar=true">
     <div class="min-h-screen flex flex-col bg-gray-50 text-gray-900 gap-2">
-        <header data-signals="{name: 'Max', age: 10, usingDatastar: true}" id="header"
-            class="sticky top-0 z-10 border-b bg-white px-6 py-4 flex items-center justify-between">
+        <header id="header" class="sticky top-0 z-10 border-b bg-white px-6 py-4 flex items-center justify-between">
             <a href="/" class="font-bold text-lg">Gero Zayas - Datastar</a>
             <nav class="flex gap-6 text-sm text-gray-600">
                 <a href="#" class="hover:text-gray-900">Home</a>
@@ -22,37 +21,20 @@
             </nav>
         </header>
         <main id="main-space" class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex flex-col items-start gap-1">
-            <h1 class="text-2xl">Hello this is the main section</h1>
+            <h1 class="text-2xl border border-gray-200 rounded">Hello this is the main section</h1>
+            <input data-bind:new-name class="border border-sky-200 rounded shadow w-auto " type="text">
+            <button class="cursor-pointer bg-teal-600 px-2 py-1 text-yellow-200 rounded shadow"
+                data-on:click="@get('/change-name-input')">
+                Change Name
+            </button>
+            <br>
 
-            <button
-                class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition"
-                data-on:click="@get('/info')">Get Request
-            </button>
-            <br>
-            <button class="bg-slate-500 px-2 py-1 text-yellow-200 rounded shadow"
-                data-on:click="@get('/change-text-fix')">
-                change text inside
-            </button>
-            <br>
-            <button class="bg-red-500 px-2 py-1 text-yellow-200 rounded shadow"
-                data-on:click="@get('/change-text-var')">
-                change text inside
-            </button>
-            <br>
-            <button class="bg-red-500 px-2 py-1 text-yellow-200 rounded shadow" data-on:click="@get('/change-signal')">
-                patch signal
-            </button>
-            <br>
-            <button class="bg-slate-500 px-2 py-1 text-yellow-200 rounded shadow" data-on:click="@get('/add-element')">
-                add new element
-            </button>
-            <br>
             <div id="foo">
-                <p class="text-3xl">GINGER</p>
+                <p id="changing-element" data-bind:name data-text="$name" class="text-3xl"></p>
             </div>
 
-
             <br>
+            <h2 class="text-3xl text-teal-500"> Signals: </h2>
             <pre class="pt-4" data-json-signals></pre>
 
         </main>

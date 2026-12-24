@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../.."
+		},
+		{
+			"path": "../../../../../../odin-macos-arm64-nightly+2026-12-06/core/http"
+		},
+		{
+			"path": "../../../tina"
+		}
+	],
+    "settings": {
+        "liveServer.settings.multiRootWorkspaceName": "http-server-probe"
+    }
+}

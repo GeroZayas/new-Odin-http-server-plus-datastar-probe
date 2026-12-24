@@ -89,6 +89,17 @@ health :: proc(request: ^http.Request, response: ^http.Response) -> http.Route_S
 	return http.respond_text(response, http.HTTP_STATUS_OK, "ok")
 }
 
+// Route_Event :: union {
+// 	Request_Start,
+// 	Body_Chunk,
+// 	Send_Ready,
+// 	Peer_Closed,
+// 	Server_Drain,
+// 	Application_Reply,
+// 	Application_Notification,
+// }
+
+
 hello_world :: proc(
 	event: http.Route_Event,
 	request: ^http.Request,
