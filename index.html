@@ -23,14 +23,18 @@
         <main id="main-space" class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex flex-col items-start gap-1">
             <h1 class="text-2xl border border-gray-200 rounded">Hello this is the main section</h1>
             <input data-bind:new-name class="border border-sky-200 rounded shadow w-auto " type="text">
-            <button class="cursor-pointer bg-teal-600 px-2 py-1 text-yellow-200 rounded shadow"
-                data-on:click="@get('/change-name-input')">
-                Change Name
-            </button>
-            <br>
-
+            <div>
+                <button class="cursor-pointer bg-teal-600 px-2 py-1 text-yellow-200 rounded shadow"
+                    data-on:click="@get('/change-name-input')">
+                    Change Name
+                </button>
+                <button class="cursor-pointer bg-teal-600 px-2 py-1 text-yellow-200 rounded shadow"
+                    data-on:click="@get('/rotate-names')">
+                    Rotate Names
+                </button>
+            </div>
             <div id="foo">
-                <p id="changing-element" data-bind:name data-text="$name" class="text-3xl"></p>
+                <p id="changing-element" data-text="$name" class="text-3xl"></p>
             </div>
 
             <br>

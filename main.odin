@@ -177,6 +177,38 @@ main :: proc() {
 	})
 
 
+    http.route_get(&r, "/rotate-names", proc(ctx: ^http.Ctx) {
+		signals_decoded, has_query := http.query_get(ctx, "datastar")
+		print("query %v", signals_decoded)
+        signals : Signals
+        if err := json.unmarshal(transmute([]u8)signals_decoded, &signals, allocator = context.allocator); err != nil {
+		}
+        print("======================( signals )============================")
+        print(signals.name)
+        print(signals.newName)
+
+		http.set_header_string(ctx, "Cache-Control", "no-cache")
+		http.set_header_string(ctx, "Connection", "keep-alive")
+		http.set_header_string(ctx, "content-type", "text/event-stream")
+
+        names_arr: [3]string = {"Gero", "Maca", "Max"}
+
+        conn := http._connection_of_context(ctx)
+        print("=======")
+        print("%v", conn)
+        print("=======")
+
+        err := nbio.acquire_thread_event_loop()
+        print("=======")
+        print("ERR: %v", err)
+        print("=======")
+        assert(err == nil)
+        defer nbio.release_thread_event_loop()
+        
+        http.respond(ctx)
+	})
+
+
 	// ========================================================================
 	// MAKE THE SERVE
 	port := 2323
