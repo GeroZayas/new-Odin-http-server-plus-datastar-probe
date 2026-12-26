@@ -228,9 +228,6 @@ main :: proc() {
 		http.set_header_string(ctx, "Connection", "keep-alive")
 		http.set_header_string(ctx, "content-type", "text/event-stream")
 
-        nbio.acquire_thread_event_loop()
-        defer nbio.release_thread_event_loop()
-
         print_nice("ABOUT TO CALL send")
         on_sent :: proc(ctx: ^http.Ctx, err: http.Send_Error){
             time.sleep(100*time.Millisecond)
@@ -265,9 +262,6 @@ main :: proc() {
 		http.set_header_string(ctx,  "Cache-Control", "no-cache")
 		http.set_header_string(ctx, "Connection", "keep-alive")
 		http.set_header_string(ctx, "content-type", "text/event-stream")
-
-        nbio.acquire_thread_event_loop()
-        defer nbio.release_thread_event_loop()
 
         print_nice("ABOUT TO CALL send")
         on_sent :: proc(ctx: ^http.Ctx, err: http.Send_Error){
