@@ -32,6 +32,10 @@
                     data-on:click="@get('/rotate-names')">
                     Rotate Names
                 </button>
+                <button class="cursor-pointer bg-sky-600 px-2 py-1 text-yellow-200 rounded shadow"
+                    data-on:click="@get('/rotate-names-2')">
+                    Rotate Names 2
+                </button>
             </div>
             <div id="foo">
                 <p id="changing-element" data-text="$name" class="text-3xl"></p>
@@ -40,7 +44,8 @@
             <br>
 
             <div id="foo-bar-element"></div>
-            
+            <div id="baz-element"></div>
+
             <h2 class="text-3xl text-teal-500"> Signals: </h2>
             <pre class="pt-4" data-json-signals></pre>
 

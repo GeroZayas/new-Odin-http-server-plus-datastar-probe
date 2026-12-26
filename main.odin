@@ -150,6 +150,18 @@ print_nice :: proc(text: string){
     fmt.println(sep)
     }
 
+cool_loop :: proc(num : int, selector: string, extra: string) -> string{
+    some_user_data := fmt.tprintf("""
+        event: datastar-patch-elements
+        data: elements <h1 class="text-%vxl text-blue-300" id="%s">
+        data: elements    USER DATA %s
+        data: elements </h1>
+
+
+        """, num, selector, extra)
+        return some_user_data
+}
+
 
 //  ========================================================================
 main :: proc() {
@@ -211,24 +223,71 @@ main :: proc() {
         signals : Signals
         if err := json.unmarshal(transmute([]u8)signals_decoded, &signals, allocator = context.allocator); err != nil {
 		}
-        // print("======================( signals )============================")
-        // print(signals.name)
-        // print(signals.newName)
 
 		http.set_header_string(ctx,  "Cache-Control", "no-cache")
 		http.set_header_string(ctx, "Connection", "keep-alive")
 		http.set_header_string(ctx, "content-type", "text/event-stream")
 
-        some_user_data1 := """
-        event: datastar-patch-elements
-        data: elements <h1 class="text-3xl" id="foo-bar-element">
-        data: elements     I’m sorry, Dave. I’m afraid I can’t do that.
-        data: elements </h1>
+        nbio.acquire_thread_event_loop()
+        defer nbio.release_thread_event_loop()
 
+        print_nice("ABOUT TO CALL send")
+        on_sent :: proc(ctx: ^http.Ctx, err: http.Send_Error){
+            time.sleep(100*time.Millisecond)
+            print("Two seconds have passed")
 
-        """
+        }
+        streaming := http.wants_body(ctx)
+
+        some_user_data1 := cool_loop(10, "foo-bar-element", "ONE 1")
         
-        http.respond_plain(ctx, some_user_data1)
+        // for i in 0..<20 {
+        for i in 1..=9 {
+            some_user_data1 = cool_loop(i,  "foo-bar-element", "ONE 1")
+            some_user_data2 := cool_loop(i+1,  "foo-bar-element", "TWO 2")
+            http.send(ctx, transmute([][]u8){transmute([]u8)some_user_data1}, on_sent)
+            http.send(ctx, transmute([][]u8){transmute([]u8)some_user_data2}, on_sent)
+        }
+
+        http.respond(ctx)
+        
+	})
+
+
+    http.route_get(&r, "/rotate-names-2", proc(ctx: ^http.Ctx) {
+        print("======================( CALLING: /rotate-names) ============================")
+		signals_decoded, has_query := http.query_get(ctx, "datastar")
+		// print("query %v", signals_decoded)
+        signals : Signals
+        if err := json.unmarshal(transmute([]u8)signals_decoded, &signals, allocator = context.allocator); err != nil {
+		}
+
+		http.set_header_string(ctx,  "Cache-Control", "no-cache")
+		http.set_header_string(ctx, "Connection", "keep-alive")
+		http.set_header_string(ctx, "content-type", "text/event-stream")
+
+        nbio.acquire_thread_event_loop()
+        defer nbio.release_thread_event_loop()
+
+        print_nice("ABOUT TO CALL send")
+        on_sent :: proc(ctx: ^http.Ctx, err: http.Send_Error){
+            time.sleep(100*time.Millisecond)
+            print("Two seconds have passed")
+
+        }
+        streaming := http.wants_body(ctx)
+
+        some_user_data1 := cool_loop(10,  "baz-element", "THREE 1")
+        
+        // for i in 0..<20 {
+        for i in 1..=9 {
+            some_user_data1 = cool_loop(i, "baz-element", "THREE 3")
+            some_user_data2 := cool_loop(i+1, "baz-element", "FOUR 4")
+            http.send(ctx, transmute([][]u8){transmute([]u8)some_user_data1}, on_sent)
+            http.send(ctx, transmute([][]u8){transmute([]u8)some_user_data2}, on_sent)
+        }
+
+        http.respond(ctx)
         
 	})
 
