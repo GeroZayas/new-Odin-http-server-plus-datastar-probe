@@ -231,7 +231,6 @@ main :: proc() {
         print_nice("ABOUT TO CALL send")
         on_sent :: proc(ctx: ^http.Ctx, err: http.Send_Error){
             time.sleep(100*time.Millisecond)
-            print("Two seconds have passed")
 
         }
         streaming := http.wants_body(ctx)
@@ -266,8 +265,6 @@ main :: proc() {
         print_nice("ABOUT TO CALL send")
         on_sent :: proc(ctx: ^http.Ctx, err: http.Send_Error){
             time.sleep(100*time.Millisecond)
-            print("Two seconds have passed")
-
         }
         streaming := http.wants_body(ctx)
 

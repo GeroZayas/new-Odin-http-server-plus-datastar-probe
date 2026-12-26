@@ -1,10 +1,9 @@
-// MODIFICATIONS OF DATASTAR 1st version from Delaney Gillilan so as to make it work with the new core:http/server
-
+// FIRST VERSION of Datastar SDK Written by Delaney Gillilan for Tina (Peter Mbanugo)
 package g_datastar
 
+import http "core:http/server"
 import json "core:encoding/json"
 import "core:fmt"
-import http "core:http/server"
 import net "core:net"
 import "core:strings"
 
@@ -79,25 +78,23 @@ Read_Signals_Error :: enum {
 	Unsupported_Method,
 }
 
-read_signals :: proc(ctx: ^http.Ctx, request: ^http.Request, signals: ^$T) -> Read_Signals_Error {
-	method := request.line.method
-	#partial switch method {
-	case .Get, .Delete:
-		raw := http.query_get(ctx, "datastar")
+read_signals :: proc(request: ^http.Request, signals: ^$T) -> Read_Signals_Error {
+	#partial switch http.method(request) {
+	case .GET, .DELETE:
+		raw := http.query_value(request, "datastar")
 		if len(raw) == 0 do return .Missing_Datastar_Query
 
-		decoded, ok := decode_query_value(raw)
+		decoded, ok := decode_query_value(raw, http.request_scratch(request))
 		if !ok do return .Invalid_Percent_Encoding
 
-		if err := json.unmarshal(transmute([]u8)decoded, signals); err != nil {
+		if err := json.unmarshal(transmute([]u8)decoded, signals, allocator = http.request_scratch(request)); err != nil {
 			return .Invalid_JSON
 		}
 		return .None
 
-	case .Post, .Put, .Patch:
-		body := http.body(ctx, )
-		if err := json.unmarshal(body, signals);
-		   err != nil {
+	case .POST, .PUT, .PATCH:
+		body := http.body_buffered(request)
+		if err := json.unmarshal(body, signals, allocator = http.request_scratch(request)); err != nil {
 			return .Invalid_JSON
 		}
 		return .None
@@ -106,43 +103,25 @@ read_signals :: proc(ctx: ^http.Ctx, request: ^http.Request, signals: ^$T) -> Re
 	return .Unsupported_Method
 }
 
-decode_query_value :: proc(
-	raw: []u8,
-	allocator := context.allocator,
-) -> (
-	decoded: string,
-	ok: bool,
-) {
+decode_query_value :: proc(raw: []u8, allocator := context.allocator) -> (decoded: string, ok: bool) {
 	encoded, _ := strings.replace_all(string(raw), "+", "%20", allocator)
 	return net.percent_decode(encoded, allocator)
 }
 
-server_sent_event_generator :: proc(
-	request: ^http.Request,
-	response: ^http.Response,
-) -> ServerSentEventGenerator {
+server_sent_event_generator :: proc(request: ^http.Request, response: ^http.Response) -> ServerSentEventGenerator {
 	_ = http.header_set(response, "Cache-Control", "no-cache")
 	_ = http.header_set(response, "Connection", "keep-alive")
 	http.begin_stream(response, http.HTTP_STATUS_OK, "text/event-stream")
 	return ServerSentEventGenerator{request = request, response = response}
 }
 
-send :: proc(
-	generator: ^ServerSentEventGenerator,
-	event_type: Event_Type,
-	data_lines: []string,
-	options := Send_Options{},
-) -> http.Route_Step {
+send :: proc(generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}) -> http.Route_Step {
 	frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
 	if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do return http.close()
 	return http.flush()
 }
 
-patch_elements :: proc(
-	generator: ^ServerSentEventGenerator,
-	elements := "",
-	options := Patch_Elements_Options{},
-) -> http.Route_Step {
+patch_elements :: proc(generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}) -> http.Route_Step {
 	lines := strings.builder_make()
 	defer strings.builder_destroy(&lines)
 
@@ -156,11 +135,7 @@ patch_elements :: proc(
 	)
 }
 
-patch_signals :: proc(
-	generator: ^ServerSentEventGenerator,
-	signals: string,
-	options := Patch_Signals_Options{},
-) -> http.Route_Step {
+patch_signals :: proc(generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}) -> http.Route_Step {
 	lines := strings.builder_make()
 	defer strings.builder_destroy(&lines)
 
@@ -174,41 +149,27 @@ patch_signals :: proc(
 	)
 }
 
-execute_script :: proc(
-	generator: ^ServerSentEventGenerator,
-	script: string,
-	options := Execute_Script_Options{},
-) -> http.Route_Step {
+execute_script :: proc(generator: ^ServerSentEventGenerator, script: string, options := Execute_Script_Options{}) -> http.Route_Step {
 	elements := build_script_element(script, options, context.temp_allocator)
 	return patch_elements(
 		generator,
 		elements,
-		Patch_Elements_Options {
-			selector = "body",
-			mode = .Append,
-			event_id = options.event_id,
+		Patch_Elements_Options{
+			selector       = "body",
+			mode           = .Append,
+			event_id       = options.event_id,
 			retry_duration = options.retry_duration,
 		},
 	)
 }
 
-format_event_frame :: proc(
-	event_type: Event_Type,
-	data_lines: []string,
-	options := Send_Options{},
-	allocator := context.allocator,
-) -> string {
+format_event_frame :: proc(event_type: Event_Type, data_lines: []string, options := Send_Options{}, allocator := context.allocator) -> string {
 	builder := strings.builder_make(allocator)
 	append_event_frame(&builder, event_type, data_lines, options)
 	return strings.to_string(builder)
 }
 
-append_event_frame :: proc(
-	builder: ^strings.Builder,
-	event_type: Event_Type,
-	data_lines: []string,
-	options := Send_Options{},
-) {
+append_event_frame :: proc(builder: ^strings.Builder, event_type: Event_Type, data_lines: []string, options := Send_Options{}) {
 	strings.write_string(builder, "event: ")
 	strings.write_string(builder, event_type_string(event_type))
 	strings.write_byte(builder, '\n')
@@ -232,11 +193,7 @@ append_event_frame :: proc(
 	strings.write_byte(builder, '\n')
 }
 
-append_patch_elements_data_lines :: proc(
-	builder: ^strings.Builder,
-	elements: string,
-	options := Patch_Elements_Options{},
-) {
+append_patch_elements_data_lines :: proc(builder: ^strings.Builder, elements: string, options := Patch_Elements_Options{}) {
 	if options.mode != .Outer {
 		fmt.sbprintf(builder, "mode %s\n", element_patch_mode_string(options.mode))
 	}
@@ -257,22 +214,14 @@ append_patch_elements_data_lines :: proc(
 	}
 }
 
-append_patch_signals_data_lines :: proc(
-	builder: ^strings.Builder,
-	signals: string,
-	options := Patch_Signals_Options{},
-) {
+append_patch_signals_data_lines :: proc(builder: ^strings.Builder, signals: string, options := Patch_Signals_Options{}) {
 	if options.only_if_missing {
 		strings.write_string(builder, "onlyIfMissing true\n")
 	}
 	append_prefixed_lines(builder, "signals ", signals)
 }
 
-build_script_element :: proc(
-	script: string,
-	options := Execute_Script_Options{},
-	allocator := context.allocator,
-) -> string {
+build_script_element :: proc(script: string, options := Execute_Script_Options{}, allocator := context.allocator) -> string {
 	builder := strings.builder_make(allocator)
 	strings.write_string(&builder, `<script type="application/javascript"`)
 	if script_auto_remove_enabled(options.auto_remove) {
