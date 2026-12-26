@@ -125,21 +125,48 @@ some_user_data := """
 	data: signals {name: "THIS IS THE NEW USER DATA"}\n\n
 	"""
 
+loop_size :: proc(ctx: ^http.Ctx, err: nbio.Send_File_Error){
+    some_user_data1 := """
+    event: datastar-patch-elements
+    data: elements <h1 class="text-3xl" id="foo-bar-element">
+    data: elements     I’m sorry, Dave. I’m afraid I can’t do that.
+    data: elements </h1>
+
+
+    """
+    foo_text := fmt.tprintf("text-%vxl", 0)
+    for i in 1..=10 {
+        foo_text = fmt.tprintf("text-%vxl", i)
+        print(foo_text)
+    }
+    http.send(ctx, [][]u8{transmute([]u8)foo_text})
+}
+
+print_nice :: proc(text: string){
+    text_length: int = len(text)
+    sep := strings.repeat("=", text_length + 4)
+    fmt.println(sep)
+    fmt.printfln("| %v |", text)
+    fmt.println(sep)
+    }
+
 
 //  ========================================================================
 main :: proc() {
-
 	log_file, err_log_file := os.open("log_file.log", os.O_WRONLY | os.O_CREATE | os.O_TRUNC)
 	defer os.close(log_file)
 
 	assert(err_log_file == nil)
 	context.logger = log.create_file_logger(log_file)
 
-	html = load_html_from_string_name("index.html")
+	// html = load_html_from_string_name("index.html")
+	html = #load("index.html")
 
 	// ========================================================================
 	// MAKE THE ROUTER
 	r := http.router_make()
+    print_nice("JUST CREATED R:")
+    fmt.println(r, "\n")
 	defer http.router_destroy(r)
 
 	// ========================================================================
@@ -178,43 +205,44 @@ main :: proc() {
 
 
     http.route_get(&r, "/rotate-names", proc(ctx: ^http.Ctx) {
+        print("======================( CALLING: /rotate-names) ============================")
 		signals_decoded, has_query := http.query_get(ctx, "datastar")
-		print("query %v", signals_decoded)
+		// print("query %v", signals_decoded)
         signals : Signals
         if err := json.unmarshal(transmute([]u8)signals_decoded, &signals, allocator = context.allocator); err != nil {
 		}
-        print("======================( signals )============================")
-        print(signals.name)
-        print(signals.newName)
+        // print("======================( signals )============================")
+        // print(signals.name)
+        // print(signals.newName)
 
-		http.set_header_string(ctx, "Cache-Control", "no-cache")
+		http.set_header_string(ctx,  "Cache-Control", "no-cache")
 		http.set_header_string(ctx, "Connection", "keep-alive")
 		http.set_header_string(ctx, "content-type", "text/event-stream")
 
-        names_arr: [3]string = {"Gero", "Maca", "Max"}
+        some_user_data1 := """
+        event: datastar-patch-elements
+        data: elements <h1 class="text-3xl" id="foo-bar-element">
+        data: elements     I’m sorry, Dave. I’m afraid I can’t do that.
+        data: elements </h1>
 
-        conn := http._connection_of_context(ctx)
-        print("=======")
-        print("%v", conn)
-        print("=======")
 
-        err := nbio.acquire_thread_event_loop()
-        print("=======")
-        print("ERR: %v", err)
-        print("=======")
-        assert(err == nil)
-        defer nbio.release_thread_event_loop()
+        """
         
-        http.respond(ctx)
+        http.respond_plain(ctx, some_user_data1)
+        
 	})
 
+    print_nice("ADDED ROUTES R:")
+    fmt.println(r, "\n")
 
 	// ========================================================================
 	// MAKE THE SERVE
 	port := 2323
 	s := http.server_make({handlers = {http.logged, http.router(&r)}, port = port})
-
 	log.debug(s)
+
+    print_nice(("SERVER:"))
+    fmt.println(s , "\n")
 
 	terminal.set_termination_handler(proc "contextless" (server: rawptr) -> bool {
 			return http.shutdown_async((^http.Server)(server))

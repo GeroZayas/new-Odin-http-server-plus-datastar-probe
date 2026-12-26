@@ -11,6 +11,14 @@
             "program": "${workspaceRoot}/http-server-probe",
             "args": [],
             "cwd": "${workspaceRoot}"
+        },
+        {
+            "name": "Launch Scratch Buffer",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceRoot}/scratch_buffer/scratch_buffer",
+            "args": [],
+            "cwd": "${workspaceRoot}"
         }
     ]
 }
