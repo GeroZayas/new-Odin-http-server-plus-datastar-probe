@@ -94,12 +94,16 @@ health :: proc(ctx: ^http.Ctx){
 hello_world :: proc(ctx: ^http.Ctx){
     hello_state := new(Hello_State)
     hello_state^ = Hello_State{}
-    
-    g_datastar.read_signals(ctx, &hello_state.store)
-    
-    fmt.println("HELLO STATE STORE:")
-    fmt.println(hello_state.store)
+    if  err := g_datastar.read_signals(ctx, &hello_state.store); err != .None {
+        http.respond_plain(ctx, "invalid datastar signals")
+    }
 
+    sse := g_datastar.server_sent_event_generator(ctx)
+    // fmt.println("SSE", sse)
+
+    
+
+    
 }
 
 // hello_world :: proc(

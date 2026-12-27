@@ -114,17 +114,20 @@ read_signals :: proc(ctx: ^http.Ctx, signals: ^$T) -> Read_Signals_Error {
 	return .Unsupported_Method
 }
 
-decode_query_value :: proc(raw: []u8, allocator := context.allocator) -> (decoded: string, ok: bool) {
-	encoded, _ := strings.replace_all(string(raw), "+", "%20", allocator)
-	return net.percent_decode(encoded, allocator)
-}
-
-// server_sent_event_generator :: proc(request: ^http.Request, response: ^http.Response) -> ServerSentEventGenerator {
-// 	_ = http.header_set(response, "Cache-Control", "no-cache")
-// 	_ = http.header_set(response, "Connection", "keep-alive")
-// 	http.begin_stream(response, http.HTTP_STATUS_OK, "text/event-stream")
-// 	return ServerSentEventGenerator{request = request, response = response}
+// TODO(gero): Check if we actually need this, because we already have `http.query_get`
+// decode_query_value :: proc(raw: []u8, allocator := context.allocator) -> (decoded: string, ok: bool) {
+// 	encoded, _ := strings.replace_all(string(raw), "+", "%20", allocator)
+// 	return net.percent_decode(encoded, allocator)
 // }
+
+server_sent_event_generator :: proc(ctx: ^http.Ctx) -> ServerSentEventGenerator {
+    http.set_header_string(ctx, "Cache-Control", "no-cache")
+    http.set_header_string(ctx, "Connection", "keep-alive")
+    http.set_header_string(ctx, "content-type", "text/event-stream")
+    // TODO(gero): check if we actually need this `begin_stream`
+	// http.begin_stream(response, http.HTTP_STATUS_OK, "text/event-stream")
+	return ServerSentEventGenerator{request = &ctx.req, response = &ctx.res}
+}
 
 // send :: proc(generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}) -> http.Route_Step {
 // 	frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
