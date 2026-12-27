@@ -13,3 +13,45 @@ if there is one, can I use some procedure from nbio to timeout a bit?
 - Qué esto de  `Scanner`?
 - Qué es "async backpressure"?
 - 
+
+---
+27 dc 2026
+- How to get the method?
+
+To PARSE the METHOD:
+
+```odin
+@(require_results)
+method_parse :: proc(m: string) -> (method: Method, ok: bool) #no_bounds_check {
+	for r in Method {
+		if _method_strings[r] == m {
+			return r, true
+		}
+	}
+
+	return nil, false
+}
+
+
+---
+To get the QUERY: 
+
+```odin
+http.query_get(ctx, "datastar")
+```
+
+---
+How to BUFFER the BODY?
+
+You have to call body_parser(...) and then
+body_parser_collect(...)
+
+```odin
+http.body_parser(ctx, {proc(ctx: ^http.Ctx){
+    body, ok := http.body_parser_collect(ctx)
+    body_captured = body
+}})
+```
+
+---
+
