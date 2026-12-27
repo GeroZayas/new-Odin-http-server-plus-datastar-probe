@@ -186,6 +186,11 @@ main :: proc() {
 	http.route_get(&r, "/", proc(ctx: ^http.Ctx) {
 		http.respond_html(ctx, html)
 	})
+
+    http.route_get(&r, "/context", proc(ctx: ^http.Ctx){
+        print_nice("CONTEXT")
+        print("%v", ctx)
+    })
     
 
 	http.route_get(&r, "/change-name-input", proc(ctx: ^http.Ctx) {
