@@ -5,6 +5,7 @@ package g_datastar
 import http "core:http/server"
 import "core:fmt"
 import "core:terminal"
+import g_datastar "."
 
 
 HELLO_MESSAGE :: "Hello world!"
@@ -75,9 +76,9 @@ index :: proc(ctx: ^http.Ctx){
 	)
 }
 
-// health :: proc(request: ^http.Request, response: ^http.Response) -> http.Route_Step {
-// 	return http.respond_text(response, http.HTTP_STATUS_OK, "ok")
-// }
+health :: proc(ctx: ^http.Ctx){
+	http.respond_plain(ctx, "ok")
+}
 
 // Route_Event :: union {
 // 	Request_Start,
@@ -89,6 +90,17 @@ index :: proc(ctx: ^http.Ctx){
 // 	Application_Notification,
 // }
 
+
+hello_world :: proc(ctx: ^http.Ctx){
+    hello_state := new(Hello_State)
+    hello_state^ = Hello_State{}
+    
+    g_datastar.read_signals(ctx, &hello_state.store)
+    
+    fmt.println("HELLO STATE STORE:")
+    fmt.println(hello_state.store)
+
+}
 
 // hello_world :: proc(
 // 	event: http.Route_Event,
@@ -187,12 +199,17 @@ hello_element :: proc(message: string, class: string) -> string {
 
 main :: proc() {
 
+    // ROUTER
     r := http.router_make()
     defer http.router_destroy(r)
 
     // ROUTES
     http.route_get(&r, "/", index)
+    http.route_get(&r, "/health", health)
+    // http.get_event("/api/hello-world", hello_world,
+    http.route_get(&r, "/api/hello-world", hello_world)
 
+    // SERVER
     port:= 8080
     s := http.server_make({handlers = {http.logged, http.router(&r)}, port=port})
 
@@ -203,7 +220,7 @@ main :: proc() {
 
     err_listen_serve := http.listen_and_serve(&s)
     fmt.assertf(err_listen_serve == nil, "server error: %v", err_listen_serve)
-    
+
 	// app := http.App {
 	// 	routes = []http.Route {
 	// 		http.get("/", index),

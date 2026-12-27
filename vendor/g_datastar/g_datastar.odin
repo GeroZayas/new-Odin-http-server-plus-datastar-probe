@@ -7,6 +7,10 @@ import "core:fmt"
 import net "core:net"
 import "core:strings"
 
+testing_gero :: proc(){
+    fmt.println("TESTING GERO")
+}
+
 Event_Type :: enum {
 	Patch_Elements,
 	Patch_Signals,
@@ -78,23 +82,30 @@ Read_Signals_Error :: enum {
 	Unsupported_Method,
 }
 
-read_signals :: proc(request: ^http.Request, signals: ^$T) -> Read_Signals_Error {
-	#partial switch http.method(request) {
-	case .GET, .DELETE:
-		raw := http.query_value(request, "datastar")
+body_captured : []byte
+
+read_signals :: proc(ctx: ^http.Ctx, signals: ^$T) -> Read_Signals_Error {
+    request := ctx.req
+	#partial switch request.line.method {
+	case .Get, .Delete:
+		raw := http.query_get(ctx, "datastar")
 		if len(raw) == 0 do return .Missing_Datastar_Query
 
-		decoded, ok := decode_query_value(raw, http.request_scratch(request))
-		if !ok do return .Invalid_Percent_Encoding
+		// decoded, ok := decode_query_value(raw, http.request_scratch(request))
+		// if !ok do return .Invalid_Percent_Encoding
 
-		if err := json.unmarshal(transmute([]u8)decoded, signals, allocator = http.request_scratch(request)); err != nil {
+		if err := json.unmarshal(transmute([]u8)raw, signals, allocator = http.transaction_allocator(ctx)); err != nil {
 			return .Invalid_JSON
 		}
 		return .None
 
-	case .POST, .PUT, .PATCH:
-		body := http.body_buffered(request)
-		if err := json.unmarshal(body, signals, allocator = http.request_scratch(request)); err != nil {
+	case .Post, .Put, .Patch:
+
+		http.body_parser(ctx, {proc(ctx: ^http.Ctx){
+            body, ok := http.body_parser_collect(ctx)
+            body_captured = body
+        }})
+		if err := json.unmarshal(body_captured, signals, allocator = http.transaction_allocator(ctx)); err != nil {
 			return .Invalid_JSON
 		}
 		return .None
@@ -108,60 +119,60 @@ decode_query_value :: proc(raw: []u8, allocator := context.allocator) -> (decode
 	return net.percent_decode(encoded, allocator)
 }
 
-server_sent_event_generator :: proc(request: ^http.Request, response: ^http.Response) -> ServerSentEventGenerator {
-	_ = http.header_set(response, "Cache-Control", "no-cache")
-	_ = http.header_set(response, "Connection", "keep-alive")
-	http.begin_stream(response, http.HTTP_STATUS_OK, "text/event-stream")
-	return ServerSentEventGenerator{request = request, response = response}
-}
+// server_sent_event_generator :: proc(request: ^http.Request, response: ^http.Response) -> ServerSentEventGenerator {
+// 	_ = http.header_set(response, "Cache-Control", "no-cache")
+// 	_ = http.header_set(response, "Connection", "keep-alive")
+// 	http.begin_stream(response, http.HTTP_STATUS_OK, "text/event-stream")
+// 	return ServerSentEventGenerator{request = request, response = response}
+// }
 
-send :: proc(generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}) -> http.Route_Step {
-	frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
-	if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do return http.close()
-	return http.flush()
-}
+// send :: proc(generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}) -> http.Route_Step {
+// 	frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
+// 	if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do return http.close()
+// 	return http.flush()
+// }
 
-patch_elements :: proc(generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}) -> http.Route_Step {
-	lines := strings.builder_make()
-	defer strings.builder_destroy(&lines)
+// patch_elements :: proc(generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}) -> http.Route_Step {
+// 	lines := strings.builder_make()
+// 	defer strings.builder_destroy(&lines)
 
-	append_patch_elements_data_lines(&lines, elements, options)
-	data_lines := strings.to_string(lines)
-	return send(
-		generator,
-		.Patch_Elements,
-		strings.split_lines(data_lines, context.temp_allocator),
-		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
-	)
-}
+// 	append_patch_elements_data_lines(&lines, elements, options)
+// 	data_lines := strings.to_string(lines)
+// 	return send(
+// 		generator,
+// 		.Patch_Elements,
+// 		strings.split_lines(data_lines, context.temp_allocator),
+// 		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
+// 	)
+// }
 
-patch_signals :: proc(generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}) -> http.Route_Step {
-	lines := strings.builder_make()
-	defer strings.builder_destroy(&lines)
+// patch_signals :: proc(generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}) -> http.Route_Step {
+// 	lines := strings.builder_make()
+// 	defer strings.builder_destroy(&lines)
 
-	append_patch_signals_data_lines(&lines, signals, options)
-	data_lines := strings.to_string(lines)
-	return send(
-		generator,
-		.Patch_Signals,
-		strings.split_lines(data_lines, context.temp_allocator),
-		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
-	)
-}
+// 	append_patch_signals_data_lines(&lines, signals, options)
+// 	data_lines := strings.to_string(lines)
+// 	return send(
+// 		generator,
+// 		.Patch_Signals,
+// 		strings.split_lines(data_lines, context.temp_allocator),
+// 		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
+// 	)
+// }
 
-execute_script :: proc(generator: ^ServerSentEventGenerator, script: string, options := Execute_Script_Options{}) -> http.Route_Step {
-	elements := build_script_element(script, options, context.temp_allocator)
-	return patch_elements(
-		generator,
-		elements,
-		Patch_Elements_Options{
-			selector       = "body",
-			mode           = .Append,
-			event_id       = options.event_id,
-			retry_duration = options.retry_duration,
-		},
-	)
-}
+// execute_script :: proc(generator: ^ServerSentEventGenerator, script: string, options := Execute_Script_Options{}) -> http.Route_Step {
+// 	elements := build_script_element(script, options, context.temp_allocator)
+// 	return patch_elements(
+// 		generator,
+// 		elements,
+// 		Patch_Elements_Options{
+// 			selector       = "body",
+// 			mode           = .Append,
+// 			event_id       = options.event_id,
+// 			retry_duration = options.retry_duration,
+// 		},
+// 	)
+// }
 
 format_event_frame :: proc(event_type: Event_Type, data_lines: []string, options := Send_Options{}, allocator := context.allocator) -> string {
 	builder := strings.builder_make(allocator)
