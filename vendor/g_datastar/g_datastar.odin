@@ -129,25 +129,28 @@ server_sent_event_generator :: proc(ctx: ^http.Ctx) -> ServerSentEventGenerator 
 	return ServerSentEventGenerator{request = &ctx.req, response = &ctx.res}
 }
 
-// send :: proc(generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}) -> http.Route_Step {
-// 	frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
-// 	if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do return http.close()
-// 	return http.flush()
-// }
+send :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}){
+    frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
+    // vale, aquí se chequea se la cantidad de bytes admitidos a ser escritos en la respuesta
+    // es diferente del tañamo del frame a enviar
+	// if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do http.respond(ctx)
+    http.send(ctx, transmute([][]u8){transmute([]u8)frame}, on_sent=nil)	
+}
 
-// patch_elements :: proc(generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}) -> http.Route_Step {
-// 	lines := strings.builder_make()
-// 	defer strings.builder_destroy(&lines)
+patch_elements :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}){
+	lines := strings.builder_make()
+	defer strings.builder_destroy(&lines)
 
-// 	append_patch_elements_data_lines(&lines, elements, options)
-// 	data_lines := strings.to_string(lines)
-// 	return send(
-// 		generator,
-// 		.Patch_Elements,
-// 		strings.split_lines(data_lines, context.temp_allocator),
-// 		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
-// 	)
-// }
+	append_patch_elements_data_lines(&lines, elements, options)
+	data_lines := strings.to_string(lines)
+	send(
+        ctx,
+		generator,
+		.Patch_Elements,
+		strings.split_lines(data_lines, context.temp_allocator),
+		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
+	)
+}
 
 // patch_signals :: proc(generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}) -> http.Route_Step {
 // 	lines := strings.builder_make()

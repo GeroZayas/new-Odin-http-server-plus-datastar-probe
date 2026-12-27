@@ -8,7 +8,7 @@ import "core:terminal"
 import g_datastar "."
 
 
-HELLO_MESSAGE :: "Hello world!"
+HELLO_MESSAGE :: "Qué bolá Mundo!"
 DATASTAR_CDN_URL :: "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.1/bundles/datastar.js"
 ODIN_LOGO_URL :: "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/odin.svg"
 SILKSCREEN_CSS_URL :: "https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap"
@@ -100,6 +100,24 @@ hello_world :: proc(ctx: ^http.Ctx){
 
     sse := g_datastar.server_sent_event_generator(ctx)
     // fmt.println("SSE", sse)
+    if hello_state.store.Interval == 0 {
+        classes := []string{"success", "warning", "error"}
+		class_index := hello_state.store.LastClassIndex + 1
+        if class_index >= len(classes) || class_index < 0 do class_index = 0
+        g_datastar.patch_elements(ctx, &sse, hello_element(HELLO_MESSAGE, classes[class_index]))
+
+        code_buffer := make([]u8, 512, context.temp_allocator)
+        g_datastar.patch_elements(
+            ctx, 
+            &sse,
+            fmt.bprintf(code_buffer, `<code>HTTP/1.1 200 OK<br>Content-Type: text/html<br><br>&lt;h3 id="message"&gt;%s&lt;/h3&gt;</code>`, HELLO_MESSAGE),
+            g_datastar.Patch_Elements_Options{selector = "#networkResponse", mode = .Inner},
+        )
+
+        signal_buffer: [64]u8
+        // g_datastar.patch_signals(&sse, fmt.bprintf(signal_buffer[:], `{{"lastClassIndex": %d}}`, class_index))
+        http.respond(ctx)
+    }
 
     
 
