@@ -65,6 +65,10 @@ body{margin:0;padding:2rem;background:Canvas;color:CanvasText}main{max-width:64r
       </div>
     </div>
   </section>
+  <div>
+    <code data-json-signals>
+    </code>
+  </div>
 </main>
 </body>
 </html>
@@ -115,8 +119,18 @@ hello_world :: proc(ctx: ^http.Ctx){
         )
 
         signal_buffer: [64]u8
-        // g_datastar.patch_signals(&sse, fmt.bprintf(signal_buffer[:], `{{"lastClassIndex": %d}}`, class_index))
+        g_datastar.patch_signals(ctx, &sse, fmt.bprintf(signal_buffer[:], `{{"lastClassIndex": %d}}`, class_index))
+        fmt.println("Class Index", class_index)
         http.respond(ctx)
+    } else {
+        hello_state.streaming = true
+		g_datastar.patch_elements(
+            ctx, 
+			&sse,
+			`<code>HTTP/1.1 200 OK<br>Content-Type: text/event-stream<br><br></code>`,
+			g_datastar.Patch_Elements_Options{selector = "#networkResponse", mode = .Inner},
+		)
+		http.respond(ctx)
     }
 
     
