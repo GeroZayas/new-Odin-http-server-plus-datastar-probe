@@ -5,6 +5,7 @@ package g_datastar
 import http "core:http/server"
 import "core:fmt"
 import "core:terminal"
+import "core:strings"
 import g_datastar "."
 
 
@@ -95,6 +96,16 @@ health :: proc(ctx: ^http.Ctx){
 // }
 
 
+print_nice :: proc(text: string, loc:= #caller_location){
+    text_length: int = len(text)
+    sep := strings.repeat("=", text_length + 4)
+    fmt.println(sep)
+    fmt.printfln("| %v |", text)
+    fmt.println(sep)
+    fmt.println(loc)
+
+    }
+
 hello_world :: proc(ctx: ^http.Ctx){
     hello_state := new(Hello_State)
     hello_state^ = Hello_State{}
@@ -102,9 +113,15 @@ hello_world :: proc(ctx: ^http.Ctx){
         http.respond_plain(ctx, "invalid datastar signals")
     }
 
+    print_nice("CONTEXT STATE:")
+    fmt.println(ctx.res._state,"\n")
+
+
     sse := g_datastar.server_sent_event_generator(ctx)
     // fmt.println("SSE", sse)
     if hello_state.store.Interval == 0 {
+        print_nice("CONTEXT STATE:")
+        fmt.println(ctx.res._state,"\n")
         classes := []string{"success", "warning", "error"}
 		class_index := hello_state.store.LastClassIndex + 1
         if class_index >= len(classes) || class_index < 0 do class_index = 0
@@ -123,7 +140,12 @@ hello_world :: proc(ctx: ^http.Ctx){
         fmt.println("Class Index", class_index)
         http.respond(ctx)
     } else {
+        print_nice("CONTEXT STATE:")
+        fmt.println(ctx.res._state,"\n")
+        
+        fmt.println("IN THE ELSE:")
         hello_state.streaming = true
+        fmt.println("hello_state.streaming:", hello_state.streaming)
 		g_datastar.patch_elements(
             ctx, 
 			&sse,
