@@ -152,19 +152,20 @@ patch_elements :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, ele
 	)
 }
 
-// patch_signals :: proc(generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}) -> http.Route_Step {
-// 	lines := strings.builder_make()
-// 	defer strings.builder_destroy(&lines)
+patch_signals :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}){
+	lines := strings.builder_make()
+	defer strings.builder_destroy(&lines)
 
-// 	append_patch_signals_data_lines(&lines, signals, options)
-// 	data_lines := strings.to_string(lines)
-// 	return send(
-// 		generator,
-// 		.Patch_Signals,
-// 		strings.split_lines(data_lines, context.temp_allocator),
-// 		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
-// 	)
-// }
+	append_patch_signals_data_lines(&lines, signals, options)
+	data_lines := strings.to_string(lines)
+	send(
+        ctx,
+		generator,
+		.Patch_Signals,
+		strings.split_lines(data_lines, context.temp_allocator),
+		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
+	)
+}
 
 // execute_script :: proc(generator: ^ServerSentEventGenerator, script: string, options := Execute_Script_Options{}) -> http.Route_Step {
 // 	elements := build_script_element(script, options, context.temp_allocator)
