@@ -6,6 +6,13 @@ import "core:thread"
 import "core:time"
 import "core:fmt"
 
+print :: fmt.println
 main :: proc() {
-    fmt.print(int(max(u16))) // 65,535
+    index: u32 = 0
+    foo_length := 34
+    message := string("HELLO  WORLD")
+    print("", message[:2])
+
+
+
 }

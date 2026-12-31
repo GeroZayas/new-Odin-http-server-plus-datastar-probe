@@ -24,7 +24,7 @@
             "name": "Launch G Datastar",
             "type": "lldb",
             "request": "launch",
-            "program": "${workspaceRoot}/vendor/g_datastar/example_g_datastar",
+            "program": "${workspaceRoot}/vendor/g_datastar/example/example_g_datastar",
             "args": [],
             "cwd": "${workspaceRoot}"
 
