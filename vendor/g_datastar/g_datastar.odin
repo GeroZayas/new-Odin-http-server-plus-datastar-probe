@@ -85,13 +85,6 @@ Read_Signals_Error :: enum {
 
 body_captured : []byte
 
-// utils 
-print_caller_location :: proc(loc:=#caller_location){
-    fmt.print(loc, " -> ")
-}
-
-
-
 read_signals :: proc(ctx: ^http.Ctx, signals: ^$T) -> Read_Signals_Error {
     request := ctx.req
 	#partial switch request.line.method {
@@ -139,23 +132,15 @@ server_sent_event_generator :: proc(ctx: ^http.Ctx) -> ServerSentEventGenerator 
 
 send :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}, on_sent: http.Send_Callback = nil){
     frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
-    // vale, aquí se chequea se la cantidad de bytes admitidos a ser escritos en la respuesta
-    // es diferente del tañamo del frame a enviar
-	// if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do http.respond(ctx)
-    // http.send(ctx, transmute([][]u8){transmute([]u8)frame}, proc(^http.Ctx, http.Send_Error){
-    //     time.sleep(time.Millisecond * time.Duration(50))
-    // })
     http.send(ctx, transmute([][]u8){transmute([]u8)frame}, on_sent)
 }
-counter : int = 0
+
 patch_elements :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}, on_sent: http.Send_Callback = nil){
 	lines := strings.builder_make()
 	defer strings.builder_destroy(&lines)
 
 	append_patch_elements_data_lines(&lines, elements, options)
 	data_lines := strings.to_string(lines)
-    counter += 1
-    fmt.println("CALLING send in patch_elements, counter: ", counter)
 	send(
         ctx,
 		generator,
@@ -183,19 +168,20 @@ patch_signals :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, sign
 	)
 }
 
-// execute_script :: proc(generator: ^ServerSentEventGenerator, script: string, options := Execute_Script_Options{}) -> http.Route_Step {
-// 	elements := build_script_element(script, options, context.temp_allocator)
-// 	return patch_elements(
-// 		generator,
-// 		elements,
-// 		Patch_Elements_Options{
-// 			selector       = "body",
-// 			mode           = .Append,
-// 			event_id       = options.event_id,
-// 			retry_duration = options.retry_duration,
-// 		},
-// 	)
-// }
+execute_script :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, script: string, options := Execute_Script_Options{}){
+	elements := build_script_element(script, options, context.temp_allocator)
+	patch_elements(
+        ctx,
+		generator,
+		elements,
+		Patch_Elements_Options{
+			selector       = "body",
+			mode           = .Append,
+			event_id       = options.event_id,
+			retry_duration = options.retry_duration,
+		},
+	)
+}
 
 format_event_frame :: proc(event_type: Event_Type, data_lines: []string, options := Send_Options{}, allocator := context.allocator) -> string {
 	builder := strings.builder_make(allocator)

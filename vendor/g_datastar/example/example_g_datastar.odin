@@ -138,7 +138,7 @@ animation_test :: proc(ctx: ^http.Ctx){
     sse := g_datastar.server_sent_event_generator(ctx)
     b : strings.Builder
     sb := strings.builder_init(&b)
-    message:= "My name is Max"
+    message:= "Testing double `animation` SSE DataStar"
     index: int = 1 
     elements := strings.to_string(b)
     on_sent :: proc(^http.Ctx, http.Send_Error){
@@ -146,7 +146,7 @@ animation_test :: proc(ctx: ^http.Ctx){
     }
 
     for index <= len(message) {
-    strings.write_string(&b, "<div id='animation-area'><h1>") //***
+    strings.write_string(&b, "<div id='animation-area'><h1>")
     strings.write_string(&b, message[:index])
     strings.write_string(&b, "</h1></div>") 
     elements := strings.to_string(b)
@@ -236,8 +236,9 @@ hello_world :: proc(ctx: ^http.Ctx){
                 g_datastar.Patch_Elements_Options{selector = "#networkResponse", mode = .Append},
             )
 
-            // datastar.execute_script(&sse, "networkResponse.scrollTop = networkResponse.scrollHeight")
+            g_datastar.execute_script(ctx, &sse, "networkResponse.scrollTop = networkResponse.scrollHeight")
         }
+        g_datastar.execute_script(ctx, &sse, "console.log('Testing the execute_script bit'); alert('Yo, I am being called now!')")
         http.respond(ctx)
     }
 }
