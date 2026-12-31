@@ -1,5 +1,5 @@
 // (example) FIRST VERSION of Datastar SDK Written by Delaney Gillilan for Tina (Peter Mbanugo)
-package main
+package datastar
 
 // import tina "../src"
 import datastar "."
@@ -99,7 +99,6 @@ health :: proc(request: ^http.Request, response: ^http.Response) -> http.Route_S
 // 	Application_Notification,
 // }
 
-
 hello_world :: proc(
 	event: http.Route_Event,
 	request: ^http.Request,
@@ -115,7 +114,7 @@ hello_world :: proc(
 		if err := datastar.read_signals(request, &hello_state.store); err != .None {
 			return http.respond_text(response, http.HTTP_STATUS_BAD_REQUEST, "invalid datastar signals")
 		}
-
+        
 		sse := datastar.server_sent_event_generator(request, response)
 		if hello_state.store.Interval == 0 {
 			classes := []string{"success", "warning", "error"}
@@ -148,16 +147,15 @@ hello_world :: proc(
 		if !hello_state.streaming do return http.close()
 		return http.expect_notification(
 			route_context,
-			u64(hello_state.store.Interval) * 1_000_000,
+			u64(hello_state.store.Interval) * 1_000_000, // this is nanoseconds, that's why we mutiply by 1,000,000
 			tina.HANDLE_NONE,
 			STREAM_TIMEOUT_TAG,
 		)
-
 	case http.Application_Reply:
 		if ev.reply_result != .Timeout || !hello_state.streaming do return http.close()
 
 		message := string(HELLO_MESSAGE)
-		next_index := hello_state.next_index
+        next_index := hello_state.next_index        
 		for next_index < u32(len(message)) && message[next_index] == ' ' {
 			next_index += 1
 		}
@@ -200,7 +198,7 @@ main :: proc() {
 		routes = []http.Route {
 			http.get("/", index),
 			http.get("/health", health),
-			http.get_event("/api/hello-world", hello_world, state_size = u16(size_of(Hello_State))),
+			http.get_event("/api/hello-world", hello_world, state_size = u16(size_of(Hello_State))), // ***
 		},
 	}
 	server := http.Server {
