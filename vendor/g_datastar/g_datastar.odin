@@ -6,6 +6,7 @@ import json "core:encoding/json"
 import "core:fmt"
 import net "core:net"
 import "core:strings"
+import "core:time"
 
 testing_gero :: proc(){
     fmt.println("TESTING GERO")
@@ -84,6 +85,13 @@ Read_Signals_Error :: enum {
 
 body_captured : []byte
 
+// utils 
+print_caller_location :: proc(loc:=#caller_location){
+    fmt.print(loc, " -> ")
+}
+
+
+
 read_signals :: proc(ctx: ^http.Ctx, signals: ^$T) -> Read_Signals_Error {
     request := ctx.req
 	#partial switch request.line.method {
@@ -129,41 +137,49 @@ server_sent_event_generator :: proc(ctx: ^http.Ctx) -> ServerSentEventGenerator 
 	return ServerSentEventGenerator{request = &ctx.req, response = &ctx.res}
 }
 
-send :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}){
+send :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, event_type: Event_Type, data_lines: []string, options := Send_Options{}, on_sent: http.Send_Callback = nil){
     frame := format_event_frame(event_type, data_lines, options, context.temp_allocator)
     // vale, aquí se chequea se la cantidad de bytes admitidos a ser escritos en la respuesta
     // es diferente del tañamo del frame a enviar
 	// if int(http.write_bytes(generator.response, transmute([]u8)frame)) != len(frame) do http.respond(ctx)
-    http.send(ctx, transmute([][]u8){transmute([]u8)frame}, on_sent=nil)	
+    // http.send(ctx, transmute([][]u8){transmute([]u8)frame}, proc(^http.Ctx, http.Send_Error){
+    //     time.sleep(time.Millisecond * time.Duration(50))
+    // })
+    http.send(ctx, transmute([][]u8){transmute([]u8)frame}, on_sent)
 }
-
-patch_elements :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}){
+counter : int = 0
+patch_elements :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, elements := "", options := Patch_Elements_Options{}, on_sent: http.Send_Callback = nil){
 	lines := strings.builder_make()
 	defer strings.builder_destroy(&lines)
 
 	append_patch_elements_data_lines(&lines, elements, options)
 	data_lines := strings.to_string(lines)
+    counter += 1
+    fmt.println("CALLING send in patch_elements, counter: ", counter)
 	send(
         ctx,
 		generator,
 		.Patch_Elements,
 		strings.split_lines(data_lines, context.temp_allocator),
 		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
+        on_sent=on_sent,
 	)
 }
 
-patch_signals :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}){
+patch_signals :: proc(ctx: ^http.Ctx, generator: ^ServerSentEventGenerator, signals: string, options := Patch_Signals_Options{}, on_sent: http.Send_Callback = nil){
 	lines := strings.builder_make()
 	defer strings.builder_destroy(&lines)
 
 	append_patch_signals_data_lines(&lines, signals, options)
 	data_lines := strings.to_string(lines)
+    fmt.println("CALLING send in patch_signals")
 	send(
         ctx,
 		generator,
 		.Patch_Signals,
 		strings.split_lines(data_lines, context.temp_allocator),
 		Send_Options{event_id = options.event_id, retry_duration = options.retry_duration},
+        on_sent=on_sent,
 	)
 }
 
@@ -203,12 +219,15 @@ append_event_frame :: proc(builder: ^strings.Builder, event_type: Event_Type, da
 	}
 
 	for line in data_lines {
-		strings.write_string(builder, "data: ")
-		strings.write_string(builder, line)
-		strings.write_byte(builder, '\n')
+        if len(line) != 0 {
+            strings.write_string(builder, "data: ")
+            strings.write_string(builder, line)
+            strings.write_byte(builder, '\n')
+        }
+        else {
+            strings.write_byte(builder, '\n')
+        }
 	}
-
-	strings.write_byte(builder, '\n')
 }
 
 append_patch_elements_data_lines :: proc(builder: ^strings.Builder, elements: string, options := Patch_Elements_Options{}) {
